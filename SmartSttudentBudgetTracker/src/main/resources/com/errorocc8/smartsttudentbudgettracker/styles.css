@@ -84,18 +84,26 @@
 .quick-action {
     -fx-background-color: #181A1C;
     -fx-background-radius: 999;
-    -fx-border-color: rgba(150, 162, 158, 0.18);
-    -fx-border-width: 1;
-    -fx-min-width: 62;
-    -fx-min-height: 62;
-    -fx-max-width: 62;
-    -fx-max-height: 62;
+    -fx-border-color: rgba(150, 162, 158, 0.22);
+    -fx-border-width: 1.5;
+    -fx-min-width: 84;
+    -fx-min-height: 84;
+    -fx-max-width: 84;
+    -fx-max-height: 84;
     -fx-cursor: hand;
-    -fx-font-size: 20px;
+    -fx-font-size: 28px;
+    -fx-font-weight: bold;
     -fx-text-fill: #B27441;
 }
-.quick-action:hover { -fx-border-color: rgba(165, 30, 34, 0.6); -fx-text-fill: #A51E22; }
-.quick-action-label { -fx-text-fill: #96A29E; -fx-font-size: 11px; -fx-alignment: center; }
+.quick-action:hover {
+    -fx-border-color: #A51E22;
+    -fx-text-fill: #C6D3D4;
+    -fx-background-color: rgba(165, 30, 34, 0.18);
+    -fx-effect: dropshadow(gaussian, rgba(165, 30, 34, 0.45), 16, 0.1, 0, 3);
+    -fx-scale-x: 1.06;
+    -fx-scale-y: 1.06;
+}
+.quick-action-label { -fx-text-fill: #C6D3D4; -fx-font-size: 13px; -fx-font-weight: bold; -fx-alignment: center; }
 
 /* ---------- Buttons ---------- */
 .button {
@@ -244,21 +252,22 @@
 }
 .nav-button {
     -fx-background-color: transparent;
-    -fx-text-fill: #96A29E;
-    -fx-font-size: 11px;
-    -fx-graphic-text-gap: 2;
-    -fx-padding: 6 14 6 14;
-    -fx-background-radius: 8;
+    -fx-text-fill: #A8B4B1;
+    -fx-padding: 8 2 8 2;
+    -fx-background-radius: 10;
     -fx-cursor: hand;
-    -fx-content-display: TOP;
 }
-.nav-button:hover { -fx-text-fill: #C6D3D4; }
+.nav-button:hover {
+    -fx-text-fill: #C6D3D4;
+    -fx-background-color: rgba(124, 73, 78, 0.3);
+}
 .nav-button.active {
     -fx-text-fill: #C6D3D4;
-    -fx-font-weight: bold;
     -fx-background-color: #A51E22;
+    -fx-effect: dropshadow(gaussian, rgba(165, 30, 34, 0.45), 12, 0.1, 0, 2);
 }
-.nav-icon { -fx-font-size: 18px; }
+.nav-icon { -fx-font-size: 20px; -fx-text-fill: inherit; }
+.nav-text { -fx-font-size: 12px; -fx-text-fill: inherit; }
 
 /* ---------- Top header ---------- */
 .app-header {

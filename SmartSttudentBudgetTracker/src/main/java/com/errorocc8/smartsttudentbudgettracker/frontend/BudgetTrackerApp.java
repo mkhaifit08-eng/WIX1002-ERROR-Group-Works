@@ -5,6 +5,7 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.control.Label;
 import javafx.scene.layout.BorderPane;
@@ -19,17 +20,20 @@ import java.math.BigDecimal;
 import java.io.IOException;
 
 /**
- * JavaFX application shell: fixed 400×844 mobile-portrait window, dark
- * fintech theme (styles.css), bottom navigation bar swapping the centre
- * view between Home, Transactions, Savings &amp; Debt and History.
+ * JavaFX application shell: compact 480×820 portrait window (resizable,
+ * min 440×650), dark fintech theme (styles.css), fitToWidth centre
+ * scrolling, and a five-tab bottom navigation (Home, Tracker, Savings,
+ * Budget, Advisor) swapping the centre view.
  *
  * <p>Backend wiring lives in {@link AppLauncher}; every screen consumes
  * ready backend services and performs no financial logic itself.</p>
  */
 public class BudgetTrackerApp extends Application {
 
-    private static final int WIDTH = 400;
-    private static final int HEIGHT = 844;
+    private static final int WIDTH = 480;
+    private static final int HEIGHT = 820;
+    private static final int MIN_WIDTH = 440;
+    private static final int MIN_HEIGHT = 650;
 
     AppLauncher.Backend backend;
     private AppLauncher.BootResult bootState;
@@ -37,7 +41,8 @@ public class BudgetTrackerApp extends Application {
     private HomeView homeView;
     private TransactionsView transactionsView;
     private SavingsDebtView savingsDebtView;
-    private HistoryView historyView;
+    private BudgetView budgetView;
+    private AdvisorView advisorView;
     private BorderPane root;
     private HBox bottomNav;
     private Button[] navButtons;
@@ -54,7 +59,6 @@ public class BudgetTrackerApp extends Application {
         this.stage = stage;
         root = new BorderPane();
         root.setPrefSize(WIDTH, HEIGHT);
-        root.setMaxSize(WIDTH, HEIGHT);
 
         Scene scene = new Scene(root, WIDTH, HEIGHT);
         var stylesheet = getClass().getResource("/com/errorocc8/smartsttudentbudgettracker/styles.css");
@@ -62,7 +66,9 @@ public class BudgetTrackerApp extends Application {
             scene.getStylesheets().add(stylesheet.toExternalForm());
         }
         stage.setTitle("Smart Student Budget Tracker");
-        stage.setResizable(false);
+        stage.setResizable(true);
+        stage.setMinWidth(MIN_WIDTH);
+        stage.setMinHeight(MIN_HEIGHT);
         stage.setScene(scene);
         stage.show();
 
@@ -133,7 +139,8 @@ public class BudgetTrackerApp extends Application {
         homeView = new HomeView(backend, this);
         transactionsView = new TransactionsView(backend, this);
         savingsDebtView = new SavingsDebtView(backend, this);
-        historyView = new HistoryView(backend, this);
+        budgetView = new BudgetView(backend, this);
+        advisorView = new AdvisorView(backend, this);
 
         root.setTop(buildHeader());
         root.setBottom(buildBottomNav());
@@ -180,38 +187,50 @@ public class BudgetTrackerApp extends Application {
         bottomNav.getStyleClass().add("bottom-nav");
         bottomNav.setAlignment(Pos.CENTER);
 
+        // Five equal-width tabs: glyph above a short label inside each tile.
         navButtons = new Button[] {
-                navButton("Home", "🏠"),
-                navButton("Transactions", "📒"),
-                navButton("Savings", "🎯"),
-                navButton("History", "🕘")
+                navButton("Home", "⌂"),
+                navButton("Tracker", "≡"),
+                navButton("Savings", "◎"),
+                navButton("Budget", "▤"),
+                navButton("Advisor", "✦")
         };
-        Region[] spacers = new Region[navButtons.length - 1];
-        bottomNav.getChildren().add(navButtons[0]);
-        for (int i = 1; i < navButtons.length; i++) {
-            Region spacer = new Region();
-            spacers[i - 1] = spacer;
-            HBox.setHgrow(spacer, Priority.ALWAYS);
-            bottomNav.getChildren().addAll(spacer, navButtons[i]);
+        for (Button button : navButtons) {
+            HBox.setHgrow(button, Priority.ALWAYS);
+            button.setMaxWidth(Double.MAX_VALUE);
+            bottomNav.getChildren().add(button);
         }
-        HBox.setHgrow(navButtons[navButtons.length - 1], Priority.NEVER);
         navButtons[0].setUserData("home");
         navButtons[1].setUserData("transactions");
         navButtons[2].setUserData("savings");
-        navButtons[3].setUserData("history");
+        navButtons[3].setUserData("budget");
+        navButtons[4].setUserData("advisor");
 
         navButtons[0].setOnAction(event -> showHome());
         navButtons[1].setOnAction(event -> showTransactions());
         navButtons[2].setOnAction(event -> showSavingsDebt());
-        navButtons[3].setOnAction(event -> showHistory());
+        navButtons[3].setOnAction(event -> showBudget());
+        navButtons[4].setOnAction(event -> showAdvisor());
         return bottomNav;
     }
 
+    /**
+     * Nav tab: a 20px glyph above a short text label in an internal VBox,
+     * so the label never clips regardless of window width.
+     */
     private Button navButton(String text, String icon) {
-        Button button = new Button(text);
         Label iconLabel = new Label(icon);
         iconLabel.getStyleClass().add("nav-icon");
-        button.setGraphic(iconLabel);
+        Label textLabel = new Label(text);
+        textLabel.getStyleClass().add("nav-text");
+        VBox tile = new VBox(3, iconLabel, textLabel);
+        tile.setAlignment(Pos.CENTER);
+        tile.setMouseTransparent(true);
+
+        Button button = new Button();
+        button.setGraphic(tile);
+        button.setAccessibleText(text);
+        button.setTooltip(new javafx.scene.control.Tooltip(text));
         return button;
     }
 
@@ -247,10 +266,16 @@ public class BudgetTrackerApp extends Application {
         activateNav("savings");
     }
 
-    public void showHistory() {
-        historyView.refresh();
-        root.setCenter(wrap(historyView));
-        activateNav("history");
+    public void showBudget() {
+        budgetView.refresh();
+        root.setCenter(wrap(budgetView));
+        activateNav("budget");
+    }
+
+    public void showAdvisor() {
+        advisorView.refresh();
+        root.setCenter(wrap(advisorView));
+        activateNav("advisor");
     }
 
     /** Refreshes every view after a successful data change. */
@@ -258,13 +283,20 @@ public class BudgetTrackerApp extends Application {
         homeView.refresh();
         transactionsView.refresh();
         savingsDebtView.refresh();
-        historyView.refresh();
+        budgetView.refresh();
+        advisorView.refresh();
     }
 
-    private VBox wrap(javafx.scene.Parent view) {
-        VBox container = new VBox(view);
-        container.setPadding(new Insets(0));
-        VBox.setVgrow(view, Priority.ALWAYS);
-        return container;
+    /**
+     * Wraps each screen in a fitToWidth vertical ScrollPane so tall content
+     * or a short window never clips: header and bottom nav stay pinned and
+     * only the centre area scrolls.
+     */
+    private ScrollPane wrap(javafx.scene.Parent view) {
+        ScrollPane scroll = new ScrollPane(view);
+        scroll.setFitToWidth(true);
+        scroll.setHbarPolicy(javafx.scene.control.ScrollPane.ScrollBarPolicy.NEVER);
+        scroll.setVbarPolicy(javafx.scene.control.ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        return scroll;
     }
 }

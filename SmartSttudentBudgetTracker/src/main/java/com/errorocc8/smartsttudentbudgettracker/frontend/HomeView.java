@@ -62,14 +62,23 @@ public class HomeView extends VBox {
         return hero;
     }
 
+    /**
+     * Four quick-action tiles in one HBox: each tile grows equally (25% of
+     * the row minus spacing) so nothing can overflow the right edge.
+     */
     private HBox buildQuickActions() {
-        HBox row = new HBox(14);
+        HBox row = new HBox(12);
         row.setAlignment(Pos.CENTER);
-        row.getChildren().addAll(
-                quickAction("\u2795", "Transaction", () -> TransactionsView.showAddDialog(app, backend)),
-                quickAction("\uD83D\uDCB0", "Savings", () -> app.showSavingsDebt()),
-                quickAction("\uD83C\uDCCD", "Debt", () -> app.showSavingsDebt()),
-                quickAction("\u2696", "Adjust", () -> SavingsDebtView.showAdjustDialog(backend, app)));
+        VBox add = quickAction("\uFF0B", "Add", () -> TransactionsView.showAddDialog(app, backend));
+        VBox savings = quickAction("\u25CE", "Savings", () -> app.showSavingsDebt());
+        VBox budget = quickAction("\u25A4", "Budget", () -> app.showBudget());
+        VBox advisor = quickAction("\u2726", "Advisor", () -> app.showAdvisor());
+        for (VBox tile : new VBox[] { add, savings, budget, advisor }) {
+            HBox.setHgrow(tile, Priority.ALWAYS);
+            tile.setMaxWidth(Double.MAX_VALUE);
+            tile.setFillWidth(true);
+        }
+        row.getChildren().addAll(add, savings, budget, advisor);
         return row;
     }
 
